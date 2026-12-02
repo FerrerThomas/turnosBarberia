@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import clientPromise from "@/lib/mongodb"
+import { isDbAvailable, demo } from "@/lib/demo"
 import { format, subMonths, addDays } from "date-fns"
 
 // Forzar que esta función sea dinámica (no se cachee)
@@ -13,13 +14,18 @@ export async function GET(request: NextRequest) {
     const currentMonth = format(now, "yyyy-MM")
     const lastMonth = format(subMonths(now, 1), "yyyy-MM")
 
-    // Conectar directamente a MongoDB
-    const client = await clientPromise
-    const db = client.db("peluqueria")
-    const collection = db.collection("reservations")
+    let allReservations: any[]
+    if (await isDbAvailable()) {
+      // Conectar directamente a MongoDB
+      const client = await clientPromise
+      const db = client.db("peluqueria")
+      const collection = db.collection("reservations")
 
-    // Obtener todas las reservas directamente
-    const allReservations = await collection.find({}).sort({ date: 1, time: 1 }).toArray()
+      // Obtener todas las reservas directamente
+      allReservations = await collection.find({}).sort({ date: 1, time: 1 }).toArray()
+    } else {
+      allReservations = demo.list({})
+    }
 
     // Estadísticas generales
     const totalReservations = allReservations.length

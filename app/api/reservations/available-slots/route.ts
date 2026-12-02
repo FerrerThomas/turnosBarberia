@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import clientPromise from "@/lib/mongodb"
+import { isDbAvailable, demo, ALL_SLOTS } from "@/lib/demo"
 
 // GET - Obtener horarios disponibles para una fecha
 export async function GET(request: NextRequest) {
@@ -30,6 +31,16 @@ export async function GET(request: NextRequest) {
 
     console.log("=== CHECKING AVAILABLE SLOTS ===")
     console.log("Requested date:", date)
+
+    if (!(await isDbAvailable())) {
+      const reservedTimes = demo.reservedTimes(date)
+      const availableSlots = ALL_SLOTS.filter((slot) => !reservedTimes.includes(slot))
+      return NextResponse.json({
+        success: true,
+        demo: true,
+        data: { date, availableSlots, totalSlots: ALL_SLOTS.length, availableCount: availableSlots.length, reservedTimes },
+      })
+    }
 
     // Conectar directamente a MongoDB
     const client = await clientPromise

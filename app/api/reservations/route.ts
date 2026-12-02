@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import clientPromise from "@/lib/mongodb"
+import { isDbAvailable, demo } from "@/lib/demo"
 import { validateReservation, type CreateReservationData } from "@/models/Reservation"
 
 // GET - Obtener reservas
@@ -10,6 +11,13 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status")
     const startDate = searchParams.get("startDate")
     const endDate = searchParams.get("endDate")
+
+    if (!(await isDbAvailable())) {
+      return NextResponse.json(
+        { success: true, demo: true, data: demo.list({ date, status, startDate, endDate }), timestamp: new Date().toISOString() },
+        { headers: { "Cache-Control": "no-store" } },
+      )
+    }
 
     // Conectar directamente a MongoDB
     const client = await clientPromise
@@ -80,6 +88,17 @@ export async function POST(request: NextRequest) {
           details: validationErrors,
         },
         { status: 400 },
+      )
+    }
+
+    if (!(await isDbAvailable())) {
+      const creada = demo.create(body)
+      if (!creada) {
+        return NextResponse.json({ success: false, error: "Ya existe una reserva para esta fecha y hora" }, { status: 409 })
+      }
+      return NextResponse.json(
+        { success: true, demo: true, data: creada, message: "Reserva creada exitosamente" },
+        { status: 201 },
       )
     }
 

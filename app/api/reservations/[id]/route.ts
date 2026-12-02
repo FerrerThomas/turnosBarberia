@@ -1,10 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { ReservationService } from "@/lib/reservations"
+import { isDbAvailable, demo } from "@/lib/demo"
 
 // GET - Obtener reserva por ID
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const reservation = await ReservationService.getReservationById(params.id)
+    const reservation = (await isDbAvailable())
+      ? await ReservationService.getReservationById(params.id)
+      : demo.get(params.id)
 
     if (!reservation) {
       return NextResponse.json(
@@ -37,7 +40,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   try {
     const updates = await request.json()
 
-    const reservation = await ReservationService.updateReservation(params.id, updates)
+    const reservation = (await isDbAvailable())
+      ? await ReservationService.updateReservation(params.id, updates)
+      : demo.update(params.id, updates)
 
     if (!reservation) {
       return NextResponse.json(
@@ -69,7 +74,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // DELETE - Cancelar reserva
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const success = await ReservationService.cancelReservation(params.id)
+    const success = (await isDbAvailable())
+      ? await ReservationService.cancelReservation(params.id)
+      : demo.cancel(params.id)
 
     if (!success) {
       return NextResponse.json(
